@@ -1,0 +1,6 @@
+CREATE TABLE rooms (
+ address TEXT NOT NULL, port INTEGER NOT NULL, name TEXT NOT NULL,
+ players INTEGER NOT NULL, locked INTEGER NOT NULL, pin TEXT NOT NULL,
+ owner TEXT NOT NULL, expires INTEGER NOT NULL,
+ PRIMARY KEY(address,port)
+);
