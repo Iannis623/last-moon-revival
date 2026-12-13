@@ -1,0 +1,44 @@
+# Last Moon Online · Linux test build
+
+Extract the ZIP to a writable folder and run **Play Last Moon Online.sh**. Select **Direct3D9**, **800 × 600**, **Full Screen → No** and click **OK**. Give the first start a moment to create a private Proton prefix. Click **Play** for the embedded browser. **Play Offline** still offers the three standalone maps.
+
+Use a Linux x86-64 desktop with X11 or XWayland, Steam Proton Experimental, Python 3.11 or newer, PyQt6, Pillow, Bubblewrap, OpenSSL and xwininfo. On Ubuntu, the corresponding system packages include python3-pyqt6, python3-pil, bubblewrap, openssl and x11-utils. For a different Steam library, set LAST_MOON_PROTON to Proton Experimental’s files directory. The supplied services were built on Ubuntu 26.04. A rebuild with development/build.sh needs GNU C++ and standard GNU build tools.
+
+## Start a world
+
+1. Choose **Play → Host Server**. Give your world a name. For a friends-only session, set a long unique **Access code** and leave publication off. Anyone who can reach an open server can attempt to join it even when it is unlisted.
+2. Keep the default **TCP 40120** or choose a free port above 1023. Click **Start Server**. For internet play, allow this TCP port on the host firewall and forward the same TCP port on the router to the hosting PC. The launcher makes no router or firewall changes. Leave the old game UDP ports closed.
+3. For published worlds, friends can use Play → Servers → Join. For Direct Join, share your public IPv4 address, TCP port, host fingerprint and access code with friends privately. On the same LAN use your LAN address. The host can click **Join Server** directly.
+4. Keep Last Moon open. In a world, **Escape → Restart** returns to the title. Choose **Play → Server Browser → Host Server → Stop Server** to shut down. Closing the game also stops hosting. Characters belong to this host.
+
+## Join a friend
+
+Choose **Play → Direct Join**. Enter the address and TCP port, then the access code if set. Click **Join Server**. On the first direct connection, compare the fingerprint with the one displayed on your friend's Host Server page before trusting it. If the identity later changes, verify the host and address before removing that saved entry in the local known-hosts.json file.
+
+At the Account page, use **New Account** on the first visit to each host. The server stores its own accounts. Use a disposable game-only username, password and recovery details. A host controls the server and can read data you send. Avoid saving passwords when changing hosts. Sign in, create a character and click **Start**. The chat can show 127.0.0.1 because the game talks to its private local bridge.
+
+If inbound connections are blocked by carrier-grade NAT or double NAT, the host may need a public IPv4 from the ISP or another player with a reachable port to host. A directory cannot fix connectivity. No VPN or invitation file is required.
+
+## Publish and discover
+
+Play → Servers automatically loads the shared Last Moon list. Click Join beside a world, or enter its code if prompted. Search, Has space and No code narrow the list. Refresh checks each listed server directly for ping and current player counts. A dash means ping has not been measured or the host did not respond. Contacting servers directly makes your network address visible to their operators. The player limit of 249 is the protocol limit. Only two simultaneous players have been tested.
+
+To appear in the list, open Play → Host Server, check **Publish in the server browser for everyone**, then click Start Server. This opt-in shares your public IPv4 address, port, world name, player count, access-code requirement and public certificate fingerprint. Even a locked world is visible when published. The directory receives no access code, game password or character data. Hosts refresh their listing every 15 seconds. Stopping removes the listing. After an interruption it disappears within about 65 seconds, and the next write purges expired records.
+
+The public service supports up to 64 current listings and four per IPv4 address. It only lists servers. You still need a reachable TCP port for internet guests. Direct Join and unlisted hosting work independently. Only play with people you trust.
+
+Both packages use https://last-moon-online-directory.alert-fig-5216.chatgpt.site automatically. Earlier saved directory.url files are ignored. For a separate community, operators can still run online/directory.py and set LAST_MOON_DIRECTORY to their own HTTPS base URL before launching on each participating PC.
+
+## Limits and saves
+
+Use this experimental build with trusted friends. The host exposes a TLS 1.3 connection and passes the game's two UDP streams through it. The game and older KITO server run in separate private network namespaces. Legacy game data still reaches the game and server. They have not been audited for hostile players. Long-distance play may add latency. The browser is an X11 child window inside the game and requires windowed mode. Use the matching Windows bundle for Windows players. The original tutorial and incomplete maps remain excluded from the offline picker.
+
+The original game executable is unchanged. The launcher uses a separate copy under .online/player. Server saves live under .online/world/Data. Keep the entire .online folder private, including key.pem, saved credentials, host pins, logs and saves. Share a clean archive only. No test accounts are included.
+
+The source is based on the earlier Last Moon local KITO adaptation. See development/LICENSE and development/LEGAL for the server notices. The local integration check runs with `python3 -B development/check-online.py`. It uses a temporary HTTPS directory and binds to loopback only.
+
+## Cross-platform playtest
+
+Two accounts joined one world on a single Linux machine. The Windows build ran under Wine in a separate prefix. The Linux build used its usual Proton launcher and Linux server. The Linux player found the Windows host through a local test directory. In the reverse test the Windows player used Direct Join and verified the Linux host's fingerprint. Chat worked in both directions. The directory showed two players and the Linux player saw the Windows character move. See screenshots/together.png and the paired screenshots for each host. The address 127.0.0.1 in the screenshots is for same-PC testing only.
+
+Native Windows hardware and a connection between two different internet providers remain untested.
