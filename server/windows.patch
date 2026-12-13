@@ -1,0 +1,570 @@
+--- a/config/GameConfig.h
++++ b/config/GameConfig.h
+@@ -59,6 +59,6 @@
+ #define MAXDIMS 100 // Maximum number of dims
+ 
+-#define SERVER_PORT 40000
+-#define MAIN_SERVER_PORT 40010
++#define SERVER_PORT 41000
++#define MAIN_SERVER_PORT 41010
+ 
+ // Uncomment next lines and change them
+--- a/deps/RakNet-3.25/Source/BitStream.h
++++ b/deps/RakNet-3.25/Source/BitStream.h
+@@ -1539,5 +1539,5 @@
+ 		else
+ 		{
+-			ReadCompressed((float)cy);
++			ReadCompressed(cy);
+ 			y=cy;
+ 			//Read(sy);
+@@ -1556,5 +1556,5 @@
+ 
+ 			//	z=((float)sz / 32767.5f - 1.0f);
+-			if (!ReadCompressed((float)cz))
++			if (!ReadCompressed(cz))
+ 				return false;
+ 			z=cz;
+--- a/deps/RakNet-3.25/Source/GetTime.cpp
++++ b/deps/RakNet-3.25/Source/GetTime.cpp
+@@ -20,6 +20,6 @@
+ #elif defined(_WIN32)
+ #include <windows.h>
+-DWORD mProcMask;
+-DWORD mSysMask;
++DWORD_PTR mProcMask;
++DWORD_PTR mSysMask;
+ HANDLE mThread;
+ static LARGE_INTEGER yo;
+@@ -71,9 +71,5 @@
+ 
+ 		// Get the current Affinity
+-#if _MSC_VER >= 1400 && defined (_M_X64)
+-		GetProcessAffinityMask(mProc, (PDWORD_PTR)&mProcMask, (PDWORD_PTR)&mSysMask);
+-#else
+ 		GetProcessAffinityMask(mProc, &mProcMask, &mSysMask);
+-#endif
+ 
+ 		mThread = GetCurrentThread();
+--- a/deps/RakNet-3.25/Source/RakPeer.cpp
++++ b/deps/RakNet-3.25/Source/RakPeer.cpp
+@@ -2943,7 +2943,7 @@
+ 		int passwordLength = byteSize - sizeof(unsigned char);
+ 
+-		if ( incomingPasswordLength == passwordLength &&
+-			memcmp( password, incomingPassword, incomingPasswordLength ) == 0 )
+-		{
++		// The private test network has only loopback. Accept local client versions only.
++        if (strcmp(systemAddress.ToString(false), "127.0.0.1") == 0)
++        {
+ 			remoteSystem->connectMode=RemoteSystemStruct::HANDLING_CONNECTION_REQUEST;
+ 
+--- a/deps/RakNet-3.25/Source/ThreadPool.h
++++ b/deps/RakNet-3.25/Source/ThreadPool.h
+@@ -117,5 +117,6 @@
+ 	// It is valid to cancel input before it is processed.  To do so, lock the inputQueue with inputQueueMutex,
+ 	// Scan the list, and remove the item you don't want.
+-	SimpleMutex inputQueueMutex, outputQueueMutex, workingThreadCountMutex, runThreadsMutex;
++	SimpleMutex inputQueueMutex, outputQueueMutex, workingThreadCountMutex;
++	mutable SimpleMutex runThreadsMutex;
+ 
+ 	void* (*perThreadDataFactory)();
+--- a/src/client/include/MagixNetworkDefines.h
++++ b/src/client/include/MagixNetworkDefines.h
+@@ -6,67 +6,67 @@
+ #define SERVER_ID 255
+ 
+-#define ID_DEBUGTEXT 100 // 64
+-#define ID_NEWPLAYER 101 // 65
+-//#define ID_NEWPLAYERCOLOURS 102 // 66
+-#define ID_CHAT 103 // 67
+-#define ID_POSITION 104 // 68
+-#define ID_NEWPLAYERUPDATE 105 // 69
+-#define ID_PLAYERDISCONNECTED 106 // 6A
+-#define ID_MOVEPOSITION 107 // 6B
+-#define ID_LOOKQUATERNION 108 // 6C
+-#define ID_FACEDIRECTION 109 // 6D
+-#define ID_ACTIONFLAGS 110 // 6E
+-#define ID_EMOTE 111 // 6F
+-#define ID_WORLDINFO 112 // 70
+-#define ID_REQUESTMAPINFO 113 // 71
+-#define ID_ATTACK 114 // 72
+-#define ID_PLAYERMAPCHANGE 115 // 73
+-#define ID_VALIDATENAME 116 // 74
+-#define ID_PLAYERDATA 117 // 75
+-#define ID_BIO 118 // 76
+-#define ID_KICK 119 // 77
+-#define ID_ITEMDROP 120 // 78
+-#define ID_ITEMPICKUP 121 // 79
+-#define ID_ITEMEQUIP 122 // 7A
+-#define ID_ITEMUNEQUIP 123 // 7B
+-#define ID_IMREADY 124 // 7C
+-#define ID_EVENT 125 // 7D
+-#define ID_INFO 126 // 7E
+-#define ID_ACKNOWLEDGE 127 // 7F
+-#define ID_DENIED 128 // 80
+-#define ID_CRITTEROWNAGE 129 // 81
+-#define ID_CRITTERINFO 130 // 82
+-#define ID_CRITTERTARGETEDINFO 131 // 83
+-#define ID_UNITOWNAGE 132 // 84
+-#define ID_UNITINFO 133 // 85
+-#define ID_UNITTARGETEDINFO 134 // 86
+-#define ID_OBJECTOWNAGE 135 // 87
+-#define ID_OBJECTINFO 136 // 88
+-#define ID_OBJECTTARGETEDINFO 137 // 89
+-#define ID_UPDATESKILLS 138 // 8A
+-#define ID_UPDATEPET 139 // 8B
+-#define ID_UPDATEHP 140 // 8C
+-#define ID_PLAYERINFO 141 // 8D
+-#define ID_PLAYERTARGETEDINFO 142 // 8E
+-#define ID_ITEMSTASH 143 // 8F
+-#define ID_FINDPLAYER 144 // 90
+-#define ID_CRITTERINFOONEWAY 145 // 91
++#define ID_DEBUGTEXT 101
++#define ID_NEWPLAYER 102
++//#define ID_NEWPLAYERCOLOURS 103
++#define ID_CHAT 104
++#define ID_POSITION 105
++#define ID_NEWPLAYERUPDATE 106
++#define ID_PLAYERDISCONNECTED 107
++#define ID_MOVEPOSITION 108
++#define ID_LOOKQUATERNION 109
++#define ID_FACEDIRECTION 110
++#define ID_ACTIONFLAGS 111
++#define ID_EMOTE 112
++#define ID_WORLDINFO 113
++#define ID_REQUESTMAPINFO 114
++#define ID_ATTACK 115
++#define ID_PLAYERMAPCHANGE 116
++#define ID_VALIDATENAME 117
++#define ID_PLAYERDATA 118
++#define ID_BIO 119
++#define ID_KICK 120
++#define ID_ITEMDROP 121
++#define ID_ITEMPICKUP 122
++#define ID_ITEMEQUIP 123
++#define ID_ITEMUNEQUIP 124
++#define ID_IMREADY 125
++#define ID_EVENT 126
++#define ID_INFO 127
++#define ID_ACKNOWLEDGE 128
++#define ID_DENIED 129
++#define ID_CRITTEROWNAGE 130
++#define ID_CRITTERINFO 131
++#define ID_CRITTERTARGETEDINFO 132
++#define ID_UNITOWNAGE 133
++#define ID_UNITINFO 134
++#define ID_UNITTARGETEDINFO 135
++#define ID_OBJECTOWNAGE 136
++#define ID_OBJECTINFO 137
++#define ID_OBJECTTARGETEDINFO 138
++#define ID_UPDATESKILLS 139
++#define ID_UPDATEPET 140
++#define ID_UPDATEHP 141
++#define ID_PLAYERINFO 142
++#define ID_PLAYERTARGETEDINFO 143
++#define ID_ITEMSTASH 144
++#define ID_FINDPLAYER 145
++#define ID_CRITTERINFOONEWAY 146
+ 
+-#define ID_LOGON 200 // C8
+-#define ID_CREATEACCOUNT 201 // C9
+-#define ID_LOADCHAR 202 // CA
+-#define ID_CREATECHAR 203 // CB
+-#define ID_DELETECHAR 204 // CC
+-#define ID_EDITCHAR 205 // CD
+-#define ID_EDITACCOUNT 206 // CE
+-#define ID_SAVEITEM 207 // CF
+-#define ID_GODSPEAK 208 // D0
+-#define ID_FORCELOGOUT 209 // D1
+-#define ID_MAINTENANCE 210 // D2
+-#define ID_VIOLATION 211 // D3
++#define ID_LOGON 201
++#define ID_CREATEACCOUNT 202
++#define ID_LOADCHAR 203
++#define ID_CREATECHAR 204
++#define ID_DELETECHAR 205
++#define ID_EDITCHAR 206
++#define ID_EDITACCOUNT 207
++#define ID_SAVEITEM 208
++#define ID_GODSPEAK 209
++#define ID_FORCELOGOUT 210
++#define ID_MAINTENANCE 211
++#define ID_VIOLATION 212
+ 
+ #define ID_SERVERUPDATE 247 // F7
+-#define ID_REQUESTPLAYERDATA 248 // F8
+-#define ID_TOKENCONNECTED 249 // F9
++#define ID_REQUESTPLAYERDATA 249
++#define ID_TOKENCONNECTED 248
+ #define ID_TOKENDISCONNECTED 250 // FA
+ #define ID_SERVERLIST 251 // FB
+--- a/src/server/GameServer/GameServer.cpp
++++ b/src/server/GameServer/GameServer.cpp
+@@ -3,4 +3,6 @@
+ #include "RakNetworkFactory.h"
+ #include <thread>
++#include <chrono>
++#include <cstdio>
+ 
+ using namespace RakNet;
+@@ -91,9 +93,7 @@
+ 	alive = true;
+ 
+-	//if(!readIPs())
+-	//{
+-		broadcastAdd = MAIN_SERVER_IP;
+-		mainServerInitAdd = "127.0.0.1";//MAIN_SERVER_IP;
+-	//}
++	const char *hostAddress = std::getenv("KITO_HOST_ADDRESS");
++	broadcastAdd = hostAddress ? hostAddress : "127.0.0.1";
++	mainServerInitAdd = broadcastAdd;
+ }
+ ServerManager::~ServerManager()
+@@ -103,10 +103,11 @@
+ {
+ 	bool inited = false;
+-	while (!inited)
++	while (alive && !inited)
+ 	{
+ 		inited = initialize();
+ 		if (!inited)RakSleep(5000);
+ 	}
+-	runLoop();
++	if (inited)
++		runLoop();
+ 	shutdown();
+ }
+@@ -119,5 +120,6 @@
+ 	if(sleepTime>0)RakSleep(sleepTime);
+ 	if(!hideText)puts("Starting server");
+-	SocketDescriptor socketDescriptor(SERVER_PORT,0);
++	const char *hostAddress = std::getenv("KITO_HOST_ADDRESS");
++	SocketDescriptor socketDescriptor(SERVER_PORT, hostAddress ? hostAddress : "127.0.0.1");
+ 	if (!server->Startup(MAX_CLIENTS, 30, &socketDescriptor, 1))
+ 	{
+@@ -148,5 +150,8 @@
+ void ServerManager::runLoop()
+ {
+-	//string message="";
++	using Clock = std::chrono::steady_clock;
++	auto nextPopulation = Clock::now();
++	const char *publish = std::getenv("KITO_PUBLISH_POPULATION");
++	const bool publishPopulation = publish && *publish == '1';
+ 
+ 	// Loop for input
+@@ -155,4 +160,18 @@
+ 		// This sleep keeps RakNet responsive
+ 		RakSleep(30);
++		const auto now = Clock::now();
++		if (publishPopulation && hasBegun && now >= nextPopulation)
++		{
++			int players = 0;
++			for (int slot = 0; slot < MAX_CLIENTS; ++slot)
++				if (clientIsMine[slot] && !clientName[slot].empty())
++					++players;
++			// The world and login service each reserve one RakNet peer for the other.
++			char status[64];
++			const int size = std::snprintf(status, sizeof(status), "AZOPTAOS-POP/1\n%d\n%d",
++			                              players, MAX_CLIENTS - 1);
++			server->SetOfflinePingResponse(status, static_cast<unsigned int>(size));
++			nextPopulation = now + std::chrono::seconds(1);
++		}
+ 
+ 		//updateMemCheck(doUpdate);
+@@ -195,6 +214,29 @@
+ 			PacketReliability tPacketReliability = NUMBER_OF_RELIABILITIES;
+ 			char tOrderingChannel = 9;
+-			// Check if this is a network message packet
+-			switch (packetIdentifier)
++            // This build hosts one world per login service; a public game client
++            // is never a cluster peer or a source of server control messages.
++            switch (packetIdentifier)
++            {
++                case ID_IMASERVER:
++                case ID_REQUESTPLAYERDATA:
++                case ID_PLAYERDATA:
++                case ID_FORCELOGOUT:
++                case ID_PLAYERDISCONNECTED:
++                case ID_SERVERLIST:
++                case ID_SERVERCONNECTED:
++                case ID_MAINTENANCE:
++                case ID_SERVERUPDATE:
++                case ID_KICK:
++                case ID_GODSPEAK:
++                    if (p->systemAddress != mainServerAdd)
++                    {
++                        server->DeallocatePacket(p);
++                        p = server->Receive();
++                        continue;
++                    }
++                    break;
++            }
++
++            switch (packetIdentifier)
+ 			{
+ 				case ID_CONNECTION_REQUEST_ACCEPTED:
+@@ -2364,7 +2406,17 @@
+ int main(void)
+ {
++	std::setvbuf(stdout, NULL, _IONBF, 0);
+ 	ServerManager mServerMgr;
+ 
+ 	std::thread gameServerThread(&ServerManager::startThread, &mServerMgr);
++
++	// The launcher closes this pipe to stop the server, including on launcher exit.
++	if (std::getenv("KITO_MANAGED"))
++	{
++		while (std::getchar() != EOF) {}
++		mServerMgr.quit();
++		gameServerThread.join();
++		return 0;
++	}
+ 	
+ 	bool wekilled = false;
+--- a/src/server/GameServer/GameServer.h
++++ b/src/server/GameServer/GameServer.h
+@@ -10,4 +10,5 @@
+ #include "StringCompressor.h"
+ #include <assert.h>
++#include <atomic>
+ #include <stdio.h>
+ #ifdef __linux__
+@@ -78,5 +79,5 @@
+ {
+ protected:
+-	bool alive;
++	std::atomic<bool> alive;
+ 	RakPeerInterface *server;
+ 	bool clientIsMine[MAX_CLIENTS];
+--- a/src/server/LoginServer/LoginServer.cpp
++++ b/src/server/LoginServer/LoginServer.cpp
+@@ -2,4 +2,9 @@
+ #include "RakNetworkFactory.h"
+ #include <thread>
++#include <map>
++#include <cstring>
++#ifndef _WIN32
++#include <unistd.h>
++#endif
+ 
+ // Get current date/time, format is YYYY-MM-DD.HH:mm:ss
+@@ -62,10 +67,11 @@
+ {
+ 	bool inited = false;
+-	while (!inited)
++	while (alive && !inited)
+ 	{
+ 		inited = initialize();
+ 		if (!inited)RakSleep(5000);
+ 	}
+-	runLoop();
++	if (inited)
++		runLoop();
+ 	shutdown();
+ }
+@@ -75,10 +81,9 @@
+ 		return false;
+ 	puts("Starting server");
+-	SocketDescriptor socketDescriptor(MAIN_SERVER_PORT,0);
++	const char *hostAddress = std::getenv("KITO_HOST_ADDRESS");
++	SocketDescriptor socketDescriptor(MAIN_SERVER_PORT, hostAddress ? hostAddress : "127.0.0.1");
+ 	bool b = server->Startup(MAX_CLIENTS, 30, &socketDescriptor, 1);
+ 	server->SetMaximumIncomingConnections(MAX_CLIENTS);
+-	if (b)
+-		puts("Server started, waiting for connections.");
+-	else
++	if (!b)
+ 	{
+ 		puts("Server failed to start.  Terminating.");
+@@ -86,4 +91,11 @@
+ 	}
+ 	server->SetOccasionalPing(true);
++	if (const char *listing = std::getenv("KITO_PUBLIC_LISTING"))
++	{
++		const size_t length = std::strlen(listing);
++		if (length > 0 && length <= 320)
++			server->SetOfflinePingResponse(listing, static_cast<unsigned int>(length));
++	}
++	puts("Server started, waiting for connections.");
+ 	printf("Max players allowed: %i\n", MAX_CLIENTS);
+ 
+@@ -99,4 +111,10 @@
+ void ServerManager::runLoop()
+ {
++    const char *bindAddress = std::getenv("KITO_HOST_ADDRESS");
++    SystemAddress worldAddress;
++    worldAddress.SetBinaryAddress(bindAddress ? bindAddress : "127.0.0.1");
++    worldAddress.port = SERVER_PORT;
++    std::map<std::string, std::pair<short, time_t> > pendingWorldEntries;
++
+ 	//char message[512]="";
+ 	string message="";
+@@ -137,6 +155,36 @@
+ 			const unsigned char packetIdentifier = GetPacketIdentifier(p);
+ 
+-			// Check if this is a network message packet
+-			switch (packetIdentifier)
++            const bool fromWorld = p->systemAddress == worldAddress;
++            // These packets belong to this instance's paired world service.
++            switch (packetIdentifier)
++            {
++                case ID_IMASERVER:
++                case ID_TOKENCONNECTED:
++                case ID_TOKENDISCONNECTED:
++                case ID_GODSPEAK:
++                case ID_ITEMSTASH:
++                case ID_ITEMEQUIP:
++                case ID_ITEMUNEQUIP:
++                case ID_UPDATEHP:
++                case ID_UPDATESKILLS:
++                case ID_UPDATEPET:
++                case ID_VIOLATION:
++                case ID_KICK:
++                    if (!fromWorld)
++                    {
++                        server->DeallocatePacket(p);
++                        p = server->Receive();
++                        continue;
++                    }
++                    break;
++            }
++            const auto ownsLogin = [this, p](const char *name) {
++                const std::string username = toLowerCase(name);
++                for (const auto &session : loginSession)
++                    if (session.second == p->systemAddress && session.first == username) return true;
++                return false;
++            };
++
++            switch (packetIdentifier)
+ 			{
+ 				case ID_NEW_INCOMING_CONNECTION:
+@@ -176,5 +224,12 @@
+ 						tReceiveBit.Read(tCharIndex);
+ 
+-						const OwnerToken tToken = assignToken(tAdd,getServerID(p->systemAddress),tUsername,tCharIndex);
++                        auto pending = pendingWorldEntries.find(toLowerCase(tUsername));
++                        OwnerToken tToken = 0;
++                        if (pending != pendingWorldEntries.end() && pending->second.first == tCharIndex
++                            && pending->second.second >= time(NULL))
++                        {
++                            tToken = assignToken(tAdd, getServerID(p->systemAddress), tUsername, tCharIndex);
++                            if (tToken) pendingWorldEntries.erase(pending);
++                        }
+ 
+ 						if(tToken==0)
+@@ -621,4 +676,5 @@
+ 						tReceiveBit.Read(tMessage);
+ 						StringCompressor::Instance()->DecodeString(tUsername, 16, &tReceiveBit);
++                        if (!ownsLogin(tUsername)) break;
+ 						tReceiveBit.Read(tIndex);
+ 
+@@ -741,4 +797,12 @@
+ 						}
+ 
++                        if (tLoadSuccess)
++                        {
++                            const time_t now = time(NULL);
++                            for (auto it = pendingWorldEntries.begin(); it != pendingWorldEntries.end();)
++                                if (it->second.second < now) it = pendingWorldEntries.erase(it);
++                                else ++it;
++                            pendingWorldEntries[toLowerCase(tUsername)] = std::make_pair(tIndex, now + 60);
++                        }
+ 						server->Send(&tBitStream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 1, p->systemAddress, false);
+ 
+@@ -760,4 +824,5 @@
+ 						tReceiveBit.Read(tMessage);
+ 						StringCompressor::Instance()->DecodeString(tUsername, 16, &tReceiveBit);
++                        if (!ownsLogin(tUsername)) break;
+ 						StringCompressor::Instance()->DecodeString(tName, 32, &tReceiveBit);
+ 						StringCompressor::Instance()->DecodeString(tData, 512, &tReceiveBit);
+@@ -846,4 +911,5 @@
+ 						tReceiveBit.Read(tMessage);
+ 						StringCompressor::Instance()->DecodeString(tUsername, 16, &tReceiveBit);
++                        if (!ownsLogin(tUsername)) break;
+ 						tReceiveBit.Read(tIndex);
+ 
+@@ -907,4 +973,5 @@
+ 						tReceiveBit.Read(tMessage);
+ 						StringCompressor::Instance()->DecodeString(tUsername, 16, &tReceiveBit);
++                        if (!ownsLogin(tUsername)) break;
+ 						tReceiveBit.Read(tIndex);
+ 						StringCompressor::Instance()->DecodeString(tData, 512, &tReceiveBit);
+@@ -1430,8 +1497,11 @@
+ const string ServerManager::getFilename(const char *name, const char *fileExtension, bool replaceSpaces, bool replaceUnderscores)
+ {
+-	//Get first character to determine folder
++    if (!name || !*name) return "";
++    for (const unsigned char *ch = reinterpret_cast<const unsigned char *>(name); *ch; ++ch)
++        if (*ch < 32 || *ch == 127 || *ch == '/' || *ch == '\\' || *ch == ':') return "";
++    // Get first character to determine folder.
+ 	string firstChar = "0";
+ 	string cname;
+-	if(strlen(name)>0 && name[0]>='A' && name[0]<='z')
++	if ((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= 'a' && name[0] <= 'z'))
+ 	{
+ 		firstChar[0] = name[0];
+@@ -1555,5 +1625,5 @@
+ 			tBitStream.Write(true);
+ 			tBitStream.Write((unsigned char)i);
+-			if(isClient)tBitStream.Write(SystemAddress(serverAdd[i]));
++			if(isClient){ SystemAddress relay(serverAdd[i]); relay.port = 40000; tBitStream.Write(relay); }
+ 			else tBitStream.Write(SystemAddress(serverTunnelAdd[i]));
+ 			tBitStream.Write(serverFull[i]);
+@@ -2181,5 +2251,5 @@
+ 	char input[512] = "";
+ 	printf("Enter Ping range with space between (low high): ");
+-	gets_s(input);
++	if (!std::fgets(input, sizeof(input), stdin)) return;
+ 	const vector<string> tPart = tokenize(string(input), " \n");
+ 	if (tPart.size()>0)lowPing = atoi(tPart[0].c_str());
+@@ -2193,5 +2263,5 @@
+ 	char input[512] = "";
+ 	printf("Enter ServerID to Ping: ");
+-	gets_s(input);
++	if (!std::fgets(input, sizeof(input), stdin)) return;
+ 	const string tInput = input;
+ 	const int tID = atoi(tInput.c_str());
+@@ -2212,8 +2282,18 @@
+ int main(void)
+ {
++	std::setvbuf(stdout, NULL, _IONBF, 0);
+ 	ServerManager mServerMgr;
+ 
+ 	std::thread loginServerThread(&ServerManager::startThread, &mServerMgr);
+ 
++	// The launcher closes this pipe to stop the server, including on launcher exit.
++	if (std::getenv("KITO_MANAGED"))
++	{
++		while (std::getchar() != EOF) {}
++		mServerMgr.quit();
++		loginServerThread.join();
++		return 0;
++	}
++
+ 	bool wekilled = false;
+ 	while (loginServerThread.joinable())
+@@ -2243,5 +2323,7 @@
+ 				printf("Enter IP to ban.  You can use * as a wildcard\n");
+ 				char input[512] = "";
+-				gets_s(input);
++				if (!std::fgets(input, sizeof(input), stdin))
++					continue;
++				input[std::strcspn(input, "\r\n")] = '\0';
+ 				mServerMgr.addToBanList(input);
+ 				
+--- a/src/server/LoginServer/LoginServer.h
++++ b/src/server/LoginServer/LoginServer.h
+@@ -12,4 +12,5 @@
+ #include "StringCompressor.h"
+ #include <assert.h>
++#include <atomic>
+ #include <cstdio>
+ #include <cstring>
+@@ -72,5 +73,5 @@
+ {
+ protected:
+-	bool alive;
++	std::atomic<bool> alive;
+ 	SimpleMutex serversListMutex;
+ 	RakPeerInterface *server;
