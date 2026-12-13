@@ -1,6 +1,6 @@
 # Last Moon Revival
 
-[Releases](https://github.com/Iannis623/last-moon-revival/releases) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
+**[Download the full Windows game ZIP](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Windows-Public-Full.zip)** · **[Download the full Linux game ZIP](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Linux-Public-Full.zip)** · [Release notes](https://github.com/Iannis623/last-moon-revival/releases/tag/v0.1.0-playtest) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
 
 An unofficial revival of **Last Moon 0.4.2**. Host a world from the game, find published servers in **Play**, or join a friend directly. Windows and Linux players can share the same world.
 
@@ -10,6 +10,8 @@ Extract the full game ZIP into a writable folder. Choose **Direct3D9**, **800 ×
 
 - **Windows 10 or 11 x64** · Double-click `Play.cmd`. Keep the launcher open. [Windows instructions](windows/START%20HERE.md)
 - **Linux x86-64** · Run `bash 'Play Last Moon Online.sh'`. You need X11 or XWayland, Proton Experimental, Python 3.11+, PyQt6, Pillow, Bubblewrap, OpenSSL, libxcb and xwininfo. [Linux instructions](linux/START%20HERE.md)
+
+Already using an earlier Last Moon Online full bundle? Close the game and merge the [Windows browser update](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Windows-Browser-Update.zip) or [Linux browser update](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Linux-Browser-Update.zip) into your existing folder. New players only need the full ZIP. [SHA-256 checksums](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Public.sha256)
 
 ## Host and join
 
