@@ -1,17 +1,30 @@
 # Last Moon Revival
 
-**[Download the full Windows game ZIP](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Windows-Public-Full.zip)** · **[Download the full Linux game ZIP](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Linux-Public-Full.zip)** · [Release notes](https://github.com/Iannis623/last-moon-revival/releases/tag/v0.1.0-playtest) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
+**[Windows server browser patch (24 KB)](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.1-playtest/Last-Moon-Windows-Browser-Fix.zip)** · **[Full Windows game with fix](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.1-playtest/Last-Moon-Windows-Browser-Fix-Full.zip)** · **[Full Linux game](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Linux-Public-Full.zip)**
 
-An unofficial revival of **Last Moon 0.4.2**. Host a world from the game, find published servers in **Play**, or join a friend directly. Windows and Linux players can share the same world.
+[Windows release notes](https://github.com/Iannis623/last-moon-revival/releases/tag/v0.1.1-playtest) · [Source ZIP](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.1-playtest/Last-Moon-Windows-Browser-Fix-Source.zip) · [Windows checksums](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.1-playtest/Last-Moon-Windows-Browser-Fix-SHA256.txt) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
+
+Last Moon Revival is an unofficial revival of **Last Moon 0.4.2**. Windows and Linux players can host a world, browse published servers in **Play**, or join a friend directly.
+
+## Windows fix for Play opening the Account screen
+
+If you already have the **v0.1.0 Windows full game**, you only need the [small patch](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.1-playtest/Last-Moon-Windows-Browser-Fix.zip). New players can download the [full Windows ZIP](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.1-playtest/Last-Moon-Windows-Browser-Fix-Full.zip), which includes the fix.
+
+1. Close Last Moon and the launcher. Make a copy of the extracted game folder.
+2. Extract the patch into that copy so its `Play.cmd` replaces the existing `Play.cmd`. Merge the folders and replace matching files. Keep `.online` for saves and settings.
+3. Double-click `Play.cmd` and leave the launcher open. Choose **Direct3D9** and set **Full Screen** to **No**. Use your preferred supported resolution and Windows display scale.
+4. Click **Play**. If you only see **Account**, focus the game and press **F8** to open the server browser in a separate window. Join a world or start your own before choosing **New Account**.
+
+The browser now reads the Account menu state from OGRE and scales to fit the game window. The Windows build was tested under Wine at several resolutions and simulated display scales from 100% to 200%. Native Windows 11 confirmation is still needed. If you try it, please report your resolution, Windows display scale, whether Play opened the browser, and whether F8 worked. Keep passwords and the `.online` folder private.
 
 ## Play
 
-Extract the full game ZIP into a writable folder. Choose **Direct3D9**, **800 × 600** and **Full Screen → No**. Open **Play** for multiplayer or **Play Offline** to explore three maps.
+Extract the full game ZIP into a writable folder. Use **Direct3D9** in windowed mode. Open **Play** for multiplayer or **Play Offline** to explore three maps.
 
-- **Windows 10 or 11 x64** · Double-click `Play.cmd`. Keep the launcher open. [Windows instructions](windows/START%20HERE.md)
-- **Linux x86-64** · Run `bash 'Play Last Moon Online.sh'`. You need X11 or XWayland, Proton Experimental, Python 3.11+, PyQt6, Pillow, Bubblewrap, OpenSSL, libxcb and xwininfo. [Linux instructions](linux/START%20HERE.md)
+- **Windows 10 or 11 x64** - Double-click `Play.cmd`. Keep the launcher open. [Windows instructions](windows/START%20HERE.md)
+- **Linux x86-64** - Run `bash 'Play Last Moon Online.sh'`. You need X11 or XWayland, Proton Experimental, Python 3.11+, PyQt6, Pillow, Bubblewrap, OpenSSL, libxcb and xwininfo. [Linux instructions](linux/START%20HERE.md)
 
-Already using an earlier Last Moon Online full bundle? Close the game and merge the [Windows browser update](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Windows-Browser-Update.zip) or [Linux browser update](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Linux-Browser-Update.zip) into your existing folder. New players only need the full ZIP. [SHA-256 checksums](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Public.sha256)
+Linux remains on v0.1.0. If you have an earlier Last Moon Online Linux bundle, close the game and merge the [Linux browser update](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Linux-Browser-Update.zip) into the extracted folder. [Linux checksums](https://github.com/Iannis623/last-moon-revival/releases/download/v0.1.0-playtest/Last-Moon-Public.sha256)
 
 ## Host and join
 
@@ -35,6 +48,8 @@ The [public directory](https://last-moon-online-directory.alert-fig-5216.chatgpt
 | ![Join by IPv4 and TCP port](screenshots/direct-join.png) | ![Two characters exchanging chat in one world](screenshots/multiplayer.png) |
 
 ## Build from source
+
+Windows builds also require the 32-bit MinGW-w64 C compiler (`i686-w64-mingw32-gcc`) for the [menu plugin](windows/development/BUILD.md). Use `CC=i686-w64-mingw32-gcc-posix` if needed. The 64-bit server compiler is unchanged.
 
 Use Linux with Git, Python 3.11+, GNU tar, patch, Bash, GNU build tools and g++. Install the MinGW-w64 x86-64 POSIX compiler for Windows builds. The build downloads a pinned KITO revision and applies the platform patch. Pass `--kito /path/to/KITO` to use an existing Git checkout containing that commit.
 
