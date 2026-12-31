@@ -6,6 +6,12 @@ Click **Play** to open the server browser, then choose **Host Server** or **Dire
 
 This package targets 64-bit Windows 10 and 11. It includes the game, two Windows server executables, Python, the browser, and the 32-bit runtime DLLs used by the game. Use one running copy per PC. Only the launcher (runtime/python.exe) needs incoming TCP on your chosen hosting port. The game and both server executables communicate locally.
 
+## Windows server browser fix
+
+The launcher now reads the Account menu state from a small 32-bit OGRE plugin in the staged game. The interface fits the game window at your current display scale. You can leave Windows display scaling as it is. Use Direct3D9 in windowed mode. Exclusive fullscreen is unsupported.
+
+If you reach Account without seeing the browser, press **F8** with the game in focus. This opens a separate browser window for graphics drivers that cannot show the embedded panel. Choose a world or start your own, then choose **Join Server** before you create an account. F8 opens the separate browser again until you restart. If reporting trouble, share only the resolution, Windows scaling, and whether F8 worked. Keep credentials and the entire .online folder private.
+
 ## Start a world
 
 1. Choose **Play → Host Server**. Give your world a name. For a friends-only session, set a long unique **Access code** and leave publication off. Anyone who can reach an open server can attempt to join it even when it is unlisted.
