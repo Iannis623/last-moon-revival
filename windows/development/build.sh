@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")"
 CXX=${CXX:-x86_64-w64-mingw32-g++-posix}
+bash browser/build.sh
 rak=deps/RakNet-3.25/Source
 flags=(-std=gnu++11 -O1 -fpermissive -w -pthread -I "$rak" -I config -I src/client/include)
 build=$(mktemp -d)
