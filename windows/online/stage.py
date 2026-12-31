@@ -54,49 +54,22 @@ def stage(root):
     write(dst / 'Campaigns.cfg', index + '#')
     gui = Path('media/overlays/gui.overlay')
     overlay = (src / gui).read_bytes()
-    # The login overlay alone draws the two status pixels. This allows the
-    # embedded browser to follow the menu without modifying machine code.
     for before, after in [(b'Testing', b'Play Offline'), (b'Multiplayer', b'Play'),
                           (b'Campaign\r\n', b'Explore\r\n')]:
         overlay = overlay.replace(b'caption ' + before, b'caption ' + after)
     overlay = overlay.replace(b'caption Play\r\n\t\t\talignment center',b'caption Account\r\n\t\t\talignment center')
-    marker = b'element TextArea(GUI/LogonText1)'
-    prefix = ''
-    import struct,zlib
-    def chunk(tag,data):
-        return struct.pack(">I",len(data))+tag+data+struct.pack(">I",zlib.crc32(tag+data))
-    material = ''
-    for i, color in enumerate(((45, 193, 231), (119, 68, 182))):
-        png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',4,4,8,2,0,0,0))
-        png+=chunk(b'IDAT',zlib.compress((b'\0'+bytes(color)*4)*4))+chunk(b'IEND',b'')
-        (dst / f'media/materials/textures/LMmenu{i}.png').write_bytes(png)
-        material += f"""material LMmenu{i}
-{{
-    technique
-    {{
-        pass
-        {{
-            lighting off
-            depth_check off
-            texture_unit
-            {{
-                texture LMmenu{i}.png
-            }}
-        }}
-    }}
-}}
-"""
-        prefix += f"""container Panel(GUI/MenuSignal{i})
-        {{
-            left {0.92+i*0.01:.2f}
-            top -0.04
-            width 0.01
-            height 0.014
-            material LMmenu{i}
-        }}
-        """
-    write(dst / 'media/materials/scripts/LMmenu.material', material)
-    (dst/gui).write_bytes(overlay.replace(marker,prefix.encode() + marker))
+    (dst/gui).write_bytes(overlay)
+    # This optional plugin is built for the original 32-bit OGRE ABI only.
+    import hashlib
+    plugins=(src/'Plugins.cfg').read_bytes().rstrip()+b'\r\n'
+    plugin=support/'LMMenu.dll'
+    if (plugin.is_file() and hashlib.sha256((dst/'OgreMain.dll').read_bytes()).hexdigest()
+            == 'c8cff5c83e1972bf6d58393a8ea11585995d29046d4694aaa0a8fc897df8ea63'):
+        shutil.copyfile(plugin,dst/plugin.name)
+        plugins+=b'Plugin=LMMenu\r\n'
+    else:
+        print('Menu plugin unavailable. Press F8 on the Account screen.',flush=True)
+    (dst/'Plugins.cfg').write_bytes(plugins)
     write(dst / 'update.txt', """Last Moon 0.4.2
 
 Play Offline
@@ -104,8 +77,8 @@ Pick a map to explore.
 WASD to move, Space to jump.
 
 Play
-Browse worlds, join a friend
-or host your own server.
+Browse or host a world.
+F8 opens the browser.
 
 Use a unique game password.""")
     (dst / 'localIP.txt').write_bytes(b'127.0.0.1'.ljust(32,b'\0'))

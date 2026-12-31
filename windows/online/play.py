@@ -3,6 +3,7 @@ import asyncio as aio
 
 import msvcrt
 import ctypes
+from ctypes import wintypes as wt
 import os
 from pathlib import Path
 import re
@@ -15,7 +16,7 @@ import time
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtGui import QFontDatabase, QWindow, QPainter, QColor, QPixmap
 from PySide6.QtWidgets import (QApplication,QWidget,QLabel,QLineEdit,QPushButton,QCheckBox,
-                             QVBoxLayout,QHBoxLayout,QStackedWidget,QSizePolicy)
+                             QVBoxLayout,QHBoxLayout,QStackedWidget,QSizePolicy,QGraphicsScene,QGraphicsView,QFrame)
 from network import Network,terminate
 from sandbox import BASE,spawn
 from stage import stage
@@ -27,9 +28,41 @@ PLAIN=Qt.TextFormat.PlainText
 CENTER=Qt.AlignmentFlag.AlignCenter
 
 
-def windows():
-    hwnd=user32.FindWindowW(None,'Last Moon')
-    return {hwnd} if hwnd else set()
+# Declare Win32 handles explicitly. Python is 64-bit, the game is 32-bit.
+enumerator=ctypes.WINFUNCTYPE(wt.BOOL,wt.HWND,wt.LPARAM)
+for fn,result,args in [
+    ('EnumWindows',wt.BOOL,[enumerator,wt.LPARAM]),
+    ('GetWindowThreadProcessId',wt.DWORD,[wt.HWND,ctypes.POINTER(wt.DWORD)]),
+    ('GetWindowTextW',ctypes.c_int,[wt.HWND,wt.LPWSTR,ctypes.c_int]),
+    ('GetClientRect',wt.BOOL,[wt.HWND,ctypes.POINTER(wt.RECT)]),
+    ('GetPropW',wt.HANDLE,[wt.HWND,wt.LPCWSTR]),
+    ('IsWindowVisible',wt.BOOL,[wt.HWND]),
+    ('IsIconic',wt.BOOL,[wt.HWND]),
+    ('GetAsyncKeyState',ctypes.c_short,[ctypes.c_int]),
+    ('GetForegroundWindow',wt.HWND,[]),
+    ('SetFocus',wt.HWND,[wt.HWND]),
+    ('SetForegroundWindow',wt.BOOL,[wt.HWND]),
+    ('AttachThreadInput',wt.BOOL,[wt.DWORD,wt.DWORD,wt.BOOL]),
+]:
+    func=getattr(user32,fn)
+    func.restype=result
+    func.argtypes=args
+
+
+def game_window(pid):
+    handles=[]
+    @enumerator
+    def visit(hwnd,_):
+        owner=wt.DWORD()
+        user32.GetWindowThreadProcessId(hwnd,ctypes.byref(owner))
+        if owner.value==pid and user32.IsWindowVisible(hwnd):
+            title=ctypes.create_unicode_buffer(128)
+            user32.GetWindowTextW(hwnd,title,len(title))
+            if title.value=='Last Moon':
+                handles.append(hwnd)
+        return True
+    user32.EnumWindows(visit,0)
+    return handles[0] if handles else None
 
 
 def label(text='',style='',width=None):
@@ -113,7 +146,9 @@ class Panel(QWidget):
         super().__init__(None,Qt.WindowType.FramelessWindowHint)
         self.game,self.loop,self.net=parent,loop,net
         self.was_login=False
-        self.misses=0
+        self.f8_down=False
+        self.manual=False
+        self.separate=False
         self.compact=False
         self.pending=[]
         self.hoststate={}
@@ -179,8 +214,19 @@ class Panel(QWidget):
         self.list_page()
         self.direct_page()
         self.host_page()
-        self.winId()
-        self.windowHandle().setParent(parent)
+        # Keep the layout in design units. The view scales the controls and
+        # their hit targets together, even below the layout's minimum size.
+        self.view=QGraphicsView()
+        self.view.setWindowFlags(Qt.WindowType.FramelessWindowHint)
+        self.view.setFrameShape(QFrame.Shape.NoFrame)
+        self.view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.view.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.view.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        self.scene=QGraphicsScene(self.view)
+        self.view.setScene(self.scene)
+        self.proxy=self.scene.addWidget(self)
+        self.view.winId()
+        self.view.windowHandle().setParent(parent)
         self.previous=None
         self.last=0
 
@@ -201,22 +247,47 @@ class Panel(QWidget):
         self.stack.setGeometry(self.rect())
 
     def position(self):
-        w,h=self.game.width(),self.game.height()
+        rect=wt.RECT()
+        if not user32.GetClientRect(int(self.game.winId()),ctypes.byref(rect)):
+            return
+        dpr=self.view.windowHandle().devicePixelRatio()
+        w,h=int(rect.right/dpr),int(rect.bottom/dpr)
+        if min(w,h)<50:
+            return
+        if self.separate:
+            area=self.game.screen().availableGeometry()
+            w,h=area.width(),area.height()
         if self.compact:
-            width,height=min(284,int(w*.39)),202
+            width,height=284,202
+            scale=min(1.5,w*.39/width,h*.65/height)
             x,y=int(w*.57),int(h*.18)
         else:
-            width,height=min(870,w-50),min(580,h-46)
-            x,y=(w-width)//2,(h-height)//2
-        if self.previous!=(x,y,width,height):
+            width,height=750,554
+            scale=min(1.6,w*.94/width,h*.93/height)
+            x,y=(w-round(width*scale))//2,(h-round(height*scale))//2
+        if self.separate:
+            x,y=x+area.left(),y+area.top()
+        geometry=(x,y,width,height,scale,dpr)
+        if self.previous!=geometry:
             self.resize(width,height)
-            self.windowHandle().setPosition(x,y)
-            self.previous=(x,y,width,height)
+            self.scene.setSceneRect(0,0,width,height)
+            self.view.resetTransform()
+            self.view.scale(scale,scale)
+            self.view.resize(round(width*scale),round(height*scale))
+            self.view.windowHandle().setPosition(x,y)
+            self.previous=geometry
+            print(f"Browser {rect.right}x{rect.bottom}, Qt scale {dpr}, panel {self.view.width()}x{self.view.height()}",flush=True)
 
     def collapse(self):
         self.compact=True
         self.stack.setCurrentIndex(1)
-        self.position()
+        if self.separate or self.manual:
+            self.view.hide()
+            self.manual=False
+            self.was_login=False
+            user32.SetForegroundWindow(int(self.game.winId()))
+        else:
+            self.position()
         # The renderer and our child window have distinct input queues.
         # Release focus after the Qt mouse event has finished dispatching.
         QTimer.singleShot(60,self.focus_game)
@@ -237,8 +308,9 @@ class Panel(QWidget):
         self.compact=False
         self.stack.setCurrentIndex(0)
         self.position()
-        self.show()
-        self.windowHandle().requestActivate()
+        self.view.show()
+        self.view.raise_()
+        self.view.windowHandle().requestActivate()
         self.select(0)
 
     def say(self,text,error=False):
@@ -297,28 +369,45 @@ class Panel(QWidget):
             self.connected.setText(self.hoststate.get('connected') or 'Choose a world first')
             if self.pages.currentIndex()==2 and not self.busy:
                 self.show_host()
-        w,h=self.game.width(),self.game.height()
-        if w<100 or h<100:
+        hwnd=int(self.game.winId())
+        if user32.IsIconic(hwnd):
             return
-        pm=QApplication.primaryScreen().grabWindow(self.game.winId(),int(w*.97),int(h*.01),int(w*.02),int(h*.014))
-        im=pm.toImage()
-        signal=not im.isNull() and all(sum(abs(a-b) for a,b in zip(im.pixelColor(int(im.width()*x),im.height()//2).getRgb(),rgb))<30
-                    for x,rgb in ((.25,(45,193,231)),(.75,(119,68,182))))
-        if signal:
-            self.misses=0
-            if not self.was_login:
-                self.was_login=True
-                if self.net.connected:
-                    self.collapse()
-                    self.show()
-                else:
-                    self.expand()
-            self.position()
-        elif self.was_login:
-            self.misses+=1
-            if self.misses>=4:
-                self.hide()
+        state=user32.GetPropW(hwnd,'LastMoonRevival.LogonScreen.v1')
+        # F8 is checked only while this game is in the foreground. In fallback
+        # mode no external screen sampling or resolution assumptions are needed.
+        key=bool(user32.GetForegroundWindow()==hwnd and user32.GetAsyncKeyState(0x77)&0x8000)
+        pressed=key and not self.f8_down
+        self.f8_down=key
+        if pressed:
+            # A separate desktop surface also works when a graphics
+            # driver cannot composite a foreign child into a Direct3D window.
+            if not self.separate:
+                self.view.hide()
+                self.view.windowHandle().setParent(None)
+                self.view.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.MSWindowsFixedSizeDialogHint)
+                self.view.setWindowTitle('Last Moon - Server Browser')
+                self.separate=True
+                self.previous=None
+            self.manual=state!=2
+            self.was_login=True
+            self.expand()
+            self.view.activateWindow()
+        elif self.separate:
+            if self.was_login and not self.manual and state==1:
+                self.view.hide()
                 self.was_login=False
+        elif state==2 and not self.was_login:
+            self.was_login=True
+            if self.net.connected:
+                self.collapse()
+                self.view.show()
+            else:
+                self.expand()
+        elif self.was_login and state!=2 and not self.manual:
+            self.view.hide()
+            self.was_login=False
+        if self.was_login:
+            self.position()
 
     def list_page(self):
         page1,v=page()
@@ -389,7 +478,7 @@ class Panel(QWidget):
             r=self.visible[i]
             title.setText(r['name']+('  •  Code' if r['locked'] else ''))
             pop.setText(f"{r['players']} / 249")
-            ping.setText('—' if r['ping'] is None else f"{r['ping']} ms")
+            ping.setText('-' if r['ping'] is None else f"{r['ping']} ms")
             join.setEnabled(r['players']<249)
         self.count.setText(f'{len(match)} world'+('' if len(match)==1 else 's') + (f'   •   Page {self.offset//5+1} of {(len(match)+4)//5}' if len(match)>5 else ''))
         self.prev.setEnabled(self.offset>0)
@@ -519,10 +608,9 @@ def main():
     STATE.mkdir(exist_ok=True,parents=True)
     lock=(STATE/'lock').open('w')
     msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-    user32.SetProcessDPIAware()
+    # Let Qt select per-monitor DPI awareness before creating any windows.
     app=QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
-    existing=windows()
     stage(STATE/'player')
     loop=aio.SelectorEventLoop()
     thread=threading.Thread(target=loop.run_forever,daemon=True)
@@ -537,10 +625,10 @@ def main():
                 app.exit(proc.returncode)
                 return
             if ui is None:
-                fresh=windows()-existing
+                fresh=game_window(proc.pid)
                 if fresh:
-                    ui=Panel(QWindow.fromWinId(min(fresh)),loop,net)
-                    timer.setInterval(110)
+                    ui=Panel(QWindow.fromWinId(fresh),loop,net)
+                    timer.setInterval(45)
             if ui:
                 ui.tick()
         timer=QTimer()
